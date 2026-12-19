@@ -1,5 +1,7 @@
 # XCSoar glide ratio – Rust / WebAssembly
 
+[![CI](https://github.com/flyingtof/wasm-glide-ratio/actions/workflows/ci.yml/badge.svg)](https://github.com/flyingtof/wasm-glide-ratio/actions/workflows/ci.yml)
+
 A Rust translation of XCSoar's glide-ratio logic, compiled to WebAssembly with wasm-bindgen.
 
 Translated from the XCSoar repository (<https://github.com/XCSoar/XCSoar>) at commit
