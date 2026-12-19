@@ -111,6 +111,39 @@ the sign of exact 180° turns.
 
 ## Usage
 
+### In another project
+
+Each [GitHub release](https://github.com/flyingtof/wasm-glide-ratio/releases)
+provides an npm package archive, installable without the npm registry:
+
+```sh
+npm install https://github.com/flyingtof/wasm-glide-ratio/releases/download/v0.1.0/glide-ratio-0.1.0.tgz
+```
+
+It is an ES module; the `.wasm` must be loaded once before use.
+In a browser or with a bundler (Vite, webpack 5...):
+
+```js
+import init, {GlideRatioComputer} from "glide-ratio";
+
+await init();
+const c = new GlideRatioComputer();
+```
+
+In Node.js (no `fetch` of local files), pass the bytes:
+
+```js
+import {readFileSync} from "node:fs";
+import {initSync, GlideRatioComputer} from "glide-ratio";
+
+initSync({module: readFileSync(new URL("glide_ratio_bg.wasm", import.meta.resolve("glide-ratio")))});
+```
+
+The release also provides `glide_ratio_bundle.js`, a classic script with the
+`.wasm` inlined (see below).
+
+### From this repository
+
 ```html
 
 <script src="dist/bundle/glide_ratio_bundle.js"></script>
@@ -143,6 +176,16 @@ API (timestamps in seconds, strictly increasing and > 0):
 
 XCSoar quirks are preserved: distance and altitude are truncated to integers in
 `averageGr`, `gr` is 999 when invalid, `averageGr` is 0 when there is no data.
+
+## Releasing
+
+1. Set the new version in `Cargo.toml` (and commit it).
+2. Push a matching tag: `git tag v0.2.0 && git push origin v0.2.0`.
+
+The `Release` workflow checks that the tag matches the version, runs the
+tests, builds the package with `./pack.sh` (which also installs it in a
+scratch project as a smoke test) and publishes a GitHub release with
+`glide-ratio-<version>.tgz` and `glide_ratio_bundle.js`.
 
 ## Differences vs. the C++ build
 

@@ -9,6 +9,7 @@ on:
       - "Cargo.toml"
       - "Cargo.lock"
       - "build.sh"
+      - "pack.sh"
       - "make-bundle.mjs"
       - "test.mjs"
       - "golden/**"
@@ -19,6 +20,7 @@ on:
       - "Cargo.toml"
       - "Cargo.lock"
       - "build.sh"
+      - "pack.sh"
       - "make-bundle.mjs"
       - "test.mjs"
       - "golden/**"
@@ -46,7 +48,7 @@ jobs:
       - run: cargo test
 
   wasm:
-    name: WebAssembly build
+    name: WebAssembly build and package
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -60,5 +62,5 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: lts/*
-      - run: ./build.sh
+      - run: ./pack.sh
       - run: node test.mjs

@@ -1,0 +1,58 @@
+name: Release
+
+# Pushing a tag v<version> (matching Cargo.toml) builds the npm package and
+# publishes a GitHub release with:
+#   glide-ratio-<version>.tgz   npm install <release asset URL>
+#   glide_ratio_bundle.js       classic <script>, .wasm inlined
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack,wasm-bindgen@0.2.100
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - name: Check that the tag matches the crate version
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match Cargo.toml version $version"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - run: cargo test
+      - run: ./pack.sh
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/glide-ratio-$VERSION.tgz"
+          cat > notes.md <<NOTES
+          Install in another project:
+
+          \`\`\`sh
+          npm install $url
+          \`\`\`
+
+          Or load \`glide_ratio_bundle.js\` with a \`<script>\` tag (works from \`file://\`).
+          NOTES
+          gh release create "$GITHUB_REF_NAME" \
+            "dist/glide-ratio-$VERSION.tgz" \
+            dist/bundle/glide_ratio_bundle.js \
+            --title "$GITHUB_REF_NAME" --notes-file notes.md --generate-notes
