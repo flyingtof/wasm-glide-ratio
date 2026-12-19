@@ -2,7 +2,10 @@
 
 A Rust translation of XCSoar's glide-ratio logic, compiled to WebAssembly with wasm-bindgen.
 
-Translated from the XCSoar repository (<https://github.com/XCSoar/XCSoar>), with paths relative to the repository root:
+Translated from the XCSoar repository (<https://github.com/XCSoar/XCSoar>) at commit
+`90eb018888`; this project is standalone and needs no XCSoar checkout except to
+regenerate the golden master (see below). Paths are relative to the XCSoar
+repository root:
 
 | Rust file         | C++ source                                                                                                                                          |
 |-------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
