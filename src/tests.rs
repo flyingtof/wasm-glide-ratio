@@ -261,3 +261,60 @@ fn profile_and_average_window_parsing() {
     assert_eq!(AverageWindow::try_from(180), Ok(AverageWindow::S180));
     assert_eq!(AverageWindow::try_from(42), Err(()));
 }
+
+fn circling_scenario() -> (Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>) {
+    let mut pos = GeoPoint::new(46.0, 6.0);
+    let (mut trk, mut alt) = (0.0_f64, 2000.0_f64);
+    let (mut lat, mut lon, mut alts, mut time) = (vec![], vec![], vec![], vec![]);
+    for t in 1..=90 {
+        if t > 30 && t <= 70 {
+            trk = (trk + 6.0) % 360.0;
+        }
+        advance(&mut pos, trk, 25.0);
+        alt -= 0.8;
+        lat.push(pos.lat);
+        lon.push(pos.lon);
+        alts.push(alt);
+        time.push(f64::from(t));
+    }
+    (lat, lon, alts, time)
+}
+
+#[test]
+fn compute_track_matches_compute_from_fix() {
+    let (lat, lon, alt, time) = circling_scenario();
+    let out = crate::track::compute_track(&lat, &lon, &alt, &time, Profile::Paraglider).unwrap();
+    let mut e = Engine::new();
+    e.set_profile(Profile::Paraglider);
+    assert_eq!(out.gr.len(), 90);
+    for i in 0..90 {
+        let r = e.compute_from_fix(fix(lat[i], lon[i], alt[i], time[i]));
+        assert_eq!(out.gr[i].to_bits(), r.gr.to_bits(), "gr[{i}]");
+        assert_eq!(
+            out.average_gr[i].to_bits(),
+            r.average_gr.to_bits(),
+            "average_gr[{i}]"
+        );
+        assert_eq!(out.circling[i] == 1, r.circling, "circling[{i}]");
+        assert_eq!(out.flying[i] == 1, r.flying, "flying[{i}]");
+    }
+    assert!(out.circling.contains(&1));
+}
+
+#[test]
+fn compute_track_rejects_length_mismatch() {
+    assert!(
+        crate::track::compute_track(&[46.0], &[], &[2000.0], &[1.0], Profile::Paraglider).is_err()
+    );
+}
+
+#[test]
+fn compute_track_empty_is_ok() {
+    let out = crate::track::compute_track(&[], &[], &[], &[], Profile::Paraglider).unwrap();
+    assert!(
+        out.gr.is_empty()
+            && out.average_gr.is_empty()
+            && out.circling.is_empty()
+            && out.flying.is_empty()
+    );
+}

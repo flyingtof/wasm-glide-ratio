@@ -82,3 +82,20 @@ console.log("OK profiles");
   if (r0.gr !== 999 || r0.averageGr !== 0) throw new Error("reset");
   console.log("OK reset");
 }
+
+// computeTrack: whole track in one call
+{
+  const n = 40;
+  const lat = Float64Array.from({ length: n }, (_, i) => 46 + i * 0.001);
+  const lon = new Float64Array(n).fill(6);
+  const alt = Float64Array.from({ length: n }, (_, i) => 2000 - i * 10);
+  const time = Float64Array.from({ length: n }, (_, i) => i + 1);
+  const t = m.computeTrack(lat, lon, alt, time, "paraglider");
+  if (!(t.gr instanceof Float64Array) || t.gr.length !== n) throw new Error("computeTrack gr length");
+  if (!(t.circling instanceof Uint8Array) || t.flying.length !== n) throw new Error("computeTrack flags");
+  if (!(t.gr[n - 1] > 9 && t.gr[n - 1] < 13)) throw new Error(`computeTrack gr ${t.gr[n - 1]}`);
+  let threw = false;
+  try { m.computeTrack(lat, lon, alt, time.subarray(1), "paraglider"); } catch { threw = true; }
+  if (!threw) throw new Error("computeTrack length mismatch should throw");
+  console.log("OK computeTrack");
+}

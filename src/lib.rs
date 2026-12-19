@@ -9,6 +9,7 @@ pub mod engine;
 pub mod flying;
 pub mod geo;
 pub mod glide;
+pub mod track;
 
 use engine::{AverageWindow, Engine, Output, Profile};
 use geo::{Fix, GeoPoint};
@@ -111,6 +112,70 @@ impl GlideRatioComputer {
         };
         output_to_js(self.engine.compute_from_fix(fix))
     }
+}
+
+/// Per-fix results of [`compute_track_js`], one entry per input fix.
+#[wasm_bindgen(js_name = GlideRatioTrack)]
+pub struct GlideRatioTrack {
+    out: track::TrackOutput,
+}
+
+#[wasm_bindgen(js_class = GlideRatioTrack)]
+impl GlideRatioTrack {
+    /// Instantaneous glide ratio, low-pass filtered (999 when invalid).
+    #[wasm_bindgen(getter)]
+    #[must_use]
+    pub fn gr(&self) -> Vec<f64> {
+        self.out.gr.clone()
+    }
+
+    /// Glide ratio averaged over the profile's window (0 when no data yet).
+    #[wasm_bindgen(getter, js_name = averageGr)]
+    #[must_use]
+    pub fn average_gr(&self) -> Vec<f64> {
+        self.out.average_gr.clone()
+    }
+
+    /// 1 when circling, 0 otherwise.
+    #[wasm_bindgen(getter)]
+    #[must_use]
+    pub fn circling(&self) -> Vec<u8> {
+        self.out.circling.clone()
+    }
+
+    /// 1 when flying, 0 otherwise.
+    #[wasm_bindgen(getter)]
+    #[must_use]
+    pub fn flying(&self) -> Vec<u8> {
+        self.out.flying.clone()
+    }
+}
+
+/// Computes the glide ratio of a whole track in one call.
+///
+/// * `lat`, `lon` - positions in degrees (WGS84).
+/// * `alt` - altitudes in metres.
+/// * `time_sec` - timestamps in seconds, increasing, > 0.
+/// * `profile` - "glider", "hangglider" or "paraglider" (see `setProfile`).
+///
+/// Returns a `GlideRatioTrack` whose `gr`, `averageGr` (`Float64Array`),
+/// `circling` and `flying` (`Uint8Array`) have one entry per fix.
+///
+/// # Errors
+///
+/// Throws when the input arrays do not have the same length.
+#[wasm_bindgen(js_name = computeTrack)]
+pub fn compute_track_js(
+    lat: &[f64],
+    lon: &[f64],
+    alt: &[f64],
+    time_sec: &[f64],
+    profile: &str,
+) -> Result<GlideRatioTrack, JsError> {
+    let profile = profile.parse::<Profile>().unwrap_or_default();
+    track::compute_track(lat, lon, alt, time_sec, profile)
+        .map(|out| GlideRatioTrack { out })
+        .map_err(|e| JsError::new(&e))
 }
 
 impl Default for GlideRatioComputer {

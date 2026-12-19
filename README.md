@@ -39,7 +39,7 @@ If `cargo install wasm-bindgen-cli` fails on an old toolchain, use
 
 ```sh
 cargo test          # unit tests + golden master (no XCSoar or emscripten needed)
-node test.mjs       # smoke test of the built wasm, via computeFromFix
+node test.mjs       # smoke test of the built wasm, via computeFromFix and computeTrack
 ```
 
 ### Golden master
@@ -173,6 +173,11 @@ API (timestamps in seconds, strictly increasing and > 0):
   Only a GPS fix is needed: ground speed and track are derived from the previous fix, and
   flying/circling are detected like XCSoar does (`FlyingComputer`, `CirclingComputer`).
   `turnRate` is in deg/s.
+- `computeTrack(lat, lon, alt, timeSec, profile)` – whole track in one call: the four
+  `Float64Array` inputs have one entry per fix (same units as `computeFromFix`), `profile` is
+  as in `setProfile`. Returns a `GlideRatioTrack` with `gr`, `averageGr` (`Float64Array`),
+  `circling` and `flying` (`Uint8Array`, 0/1), one entry per fix. Same results as calling
+  `computeFromFix` on a fresh computer fix by fix. Throws when the lengths differ.
 
 XCSoar quirks are preserved: distance and altitude are truncated to integers in
 `averageGr`, `gr` is 999 when invalid, `averageGr` is 0 when there is no data.
