@@ -117,7 +117,7 @@ Each [GitHub release](https://github.com/flyingtof/wasm-glide-ratio/releases)
 provides an npm package archive, installable without the npm registry:
 
 ```sh
-npm install https://github.com/flyingtof/wasm-glide-ratio/releases/download/v0.1.0/glide-ratio-0.1.0.tgz
+npm install https://github.com/flyingtof/wasm-glide-ratio/releases/download/v0.0.0/glide-ratio-0.0.0.tgz
 ```
 
 It is an ES module; the `.wasm` must be loaded once before use.
