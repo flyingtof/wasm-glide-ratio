@@ -1,0 +1,36 @@
+name: Golden master regeneration
+
+# Run by hand (Actions tab): rebuilds the golden master from XCSoar's C++
+# code at the recorded commit and replays it against the Rust engine.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  golden:
+    name: Golden master regeneration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - name: Fetch XCSoar at the recorded commit
+        run: |
+          commit=$(sed -n 's/^# xcsoar-commit: //p' golden/golden.txt)
+          git init -q "$RUNNER_TEMP/xcsoar"
+          git -C "$RUNNER_TEMP/xcsoar" fetch -q --depth 1 https://github.com/XCSoar/XCSoar.git "$commit"
+          git -C "$RUNNER_TEMP/xcsoar" checkout -q FETCH_HEAD
+          git -C "$RUNNER_TEMP/xcsoar" apply "$PWD/golden/xcsoar/xcsoar.patch"
+      - run: golden/regenerate.sh "$RUNNER_TEMP/xcsoar"
+      - name: Show changes (header and rounding may differ across compilers)
+        run: git diff --stat
+      - name: Replay the regenerated golden master
+        run: cargo test golden

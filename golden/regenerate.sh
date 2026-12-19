@@ -40,7 +40,9 @@ lang=
   "$src/Geo/SimplifiedMath.cpp" "$src/Math/Angle.cpp" \
   -o "$build/golden_gen"
 
-sha256() { shasum -a 256 "$1" 2>/dev/null | cut -d' ' -f1 || sha256sum "$1" | cut -d' ' -f1; }
+sha256() {
+  if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1
+}
 
 {
   echo "# Golden master of XCSoar's C++ glide ratio, circling and flying computers,"
