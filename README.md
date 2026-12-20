@@ -66,11 +66,11 @@ XCSoar's own C++ code, compiled natively (no emscripten). Requirements: git,
 a C++20 compiler (clang or gcc), Node.js.
 
 1. Get XCSoar at the commit recorded in the header of `golden.txt`
-   (`90eb018888`), or a newer one on purpose:
+   (`518d4118a9`, release v7.47.1), or a newer one on purpose:
 
    ```sh
    git clone https://github.com/XCSoar/XCSoar.git /path/to/XCSoar
-   git -C /path/to/XCSoar checkout 90eb018888
+   git -C /path/to/XCSoar checkout v7.47.1
    ```
 
 2. Apply [`golden/xcsoar/xcsoar.patch`](golden/xcsoar/xcsoar.patch). It makes
