@@ -43,9 +43,16 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            golden
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings -W clippy::pedantic
       - run: cargo test
+      # Golden master input generator: a package of its own.
+      - run: cargo fmt --check --manifest-path golden/Cargo.toml
+      - run: cargo clippy --manifest-path golden/Cargo.toml --all-targets -- -D warnings -W clippy::pedantic
 
   wasm:
     name: WebAssembly build and package

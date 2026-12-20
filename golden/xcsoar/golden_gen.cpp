@@ -7,7 +7,7 @@
 // Built against an XCSoar checkout patched with xcsoar.patch, by
 // golden/regenerate.sh. No emscripten involved.
 //
-// Input (golden/gen-inputs.mjs, or an existing golden.txt: extra columns
+// Input (golden/gen_inputs.rs, or an existing golden.txt: extra columns
 // are ignored):
 //   # comment                                 (dropped)
 //   @ <name> [profile=..] [average=..] [takeoff=..]

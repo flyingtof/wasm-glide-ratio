@@ -63,7 +63,7 @@ a dedicated commit that says why.
 
 Only on purpose (new scenarios, newer XCSoar): the expected values come from
 XCSoar's own C++ code, compiled natively (no emscripten). Requirements: git,
-a C++20 compiler (clang or gcc), Node.js.
+a C++20 compiler (clang or gcc), Rust.
 
 1. Get XCSoar at the commit recorded in the header of `golden.txt`
    (`518d4118a9`, release v7.47.1), or a newer one on purpose:
@@ -91,8 +91,10 @@ a C++20 compiler (clang or gcc), Node.js.
    It compiles [`golden/xcsoar/golden_gen.cpp`](golden/xcsoar/golden_gen.cpp)
    (the wrapper) with XCSoar's `GlideRatioComputer`, `GlideRatioCalculator`,
    `CirclingComputer`, `FlyingComputer` and their geo/time dependencies,
-   feeds it the scenarios written by [`golden/gen-inputs.mjs`](golden/gen-inputs.mjs)
-   (the real flights are read from XCSoar's `test/data`), and rewrites
+   feeds it the scenarios written by [`golden/gen_inputs.rs`](golden/gen_inputs.rs)
+   (a Cargo package of its own, [`golden/Cargo.toml`](golden/Cargo.toml),
+   apart from the engine; the real flights are read from XCSoar's
+   `test/data`), and rewrites
    `golden/golden.txt` with a header recording the XCSoar commit, the patch
    checksum and the compiler. It refuses to run if the patch is not applied.
 

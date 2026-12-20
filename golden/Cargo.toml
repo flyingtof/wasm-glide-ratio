@@ -1,0 +1,17 @@
+# Golden master input generator, run by golden/regenerate.sh:
+#   cargo run --manifest-path golden/Cargo.toml -- /path/to/XCSoar
+# A package of its own, apart from the engine: the inputs must not depend on
+# the code they test.
+[package]
+name = "gen-inputs"
+version = "0.0.0"
+edition = "2021"
+license = "GPL-2.0-or-later"
+publish = false
+
+[[bin]]
+name = "gen_inputs"
+path = "gen_inputs.rs"
+
+# Not a member of the root package's workspace.
+[workspace]
