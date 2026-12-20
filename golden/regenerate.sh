@@ -4,7 +4,7 @@
 #   golden/regenerate.sh /path/to/XCSoar
 #
 # The XCSoar checkout must have golden/xcsoar/xcsoar.patch applied
-# (see README.md, "Golden master"). Requires a C++20 compiler and Node.js.
+# (see README.md, "Golden master"). Requires a C++20 compiler and Rust (cargo).
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
 [ $# -eq 1 ] || { echo "usage: $0 /path/to/XCSoar" >&2; exit 2; }
@@ -44,9 +44,10 @@ sha256() {
   if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1
 }
 
-# Inputs first: in a pipeline, a failure of node would go unnoticed (no
-# pipefail in POSIX sh) and leave a truncated golden.txt.
-node "$here/gen-inputs.mjs" "$xcsoar" > "$build/inputs.txt"
+# Inputs first: in a pipeline, a failure of the generator would go unnoticed
+# (no pipefail in POSIX sh) and leave a truncated golden.txt.
+cargo run --quiet --release --manifest-path "$here/Cargo.toml" -- "$xcsoar" \
+  > "$build/inputs.txt"
 
 {
   echo "# Golden master of XCSoar's C++ glide ratio, circling and flying computers,"
