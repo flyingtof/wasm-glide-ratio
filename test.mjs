@@ -19,6 +19,9 @@ function step(s, v) {
   console.log(r);
   if (!(r.gr > 9 && r.gr < 13 && r.averageGr > 9 && r.averageGr < 13)) throw new Error("unexpected glide ratio");
   if (!r.flying || r.circling) throw new Error("expected flying, not circling");
+  if (Object.getPrototypeOf(r) !== Object.prototype ||
+      Object.keys(r).join() !== "gr,averageGr,circling,turning,turnRate,flying,onGround")
+    throw new Error("computeFromFix must return a plain object with stable keys");
   console.log("OK glide");
 }
 

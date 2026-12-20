@@ -186,7 +186,8 @@ API (timestamps in seconds, strictly increasing and > 0):
   as in `setProfile`. Returns a `GlideRatioTrack` with `gr`, `averageGr` (`Float64Array`),
   `circling` and `flying` (`Uint8Array`, 0/1), one entry per fix. Same results as calling
   `computeFromFix` on a fresh computer fix by fix: an invalid fix repeats the previous
-  entry. Throws when the lengths differ.
+  entry. Throws when the lengths differ. Each property read copies the whole array out of
+  wasm memory: read it once (`const gr = track.gr`), never `track.gr[i]` in a loop.
 
 XCSoar quirks are preserved: distance and altitude are truncated to integers in
 `averageGr`, `gr` is 999 when invalid, `averageGr` is 0 when there is no data.
