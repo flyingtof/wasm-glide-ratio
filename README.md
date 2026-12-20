@@ -44,11 +44,11 @@ node test.mjs       # smoke test of the built wasm, via computeFromFix and compu
 
 ### Golden master
 
-`golden/golden.txt` holds the outputs of XCSoar's C++ code for 29 scenarios
-(22 593 fixes): randomised flights for every profile and averaging window,
+`golden/golden.txt` holds the outputs of XCSoar's C++ code for 30 scenarios
+(22 797 fixes): randomised flights for every profile and averaging window,
 scripted edge cases (ground only, level flight, climb, thermals, takeoff and
 landing, speeds near the takeoff threshold, dateline, high latitude, 4 s
-fixes, repeated/backward timestamps and gaps, time warps, `reset()`), and two real flights
+fixes, repeated/backward timestamps and gaps, time warps, invalid fixes, `reset()`), and two real flights
 from XCSoar's `test/data` (`0asljd01.igc`, `apf-bug554.igc`).
 `src/golden_tests.rs` replays it through `computeFromFix` and requires
 identical booleans and floats within 1e-6; on failure it reports, per
@@ -106,7 +106,8 @@ derived from consecutive fixes with the same rules as
 `Engine::compute_from_fix`, using XCSoar's `DistanceBearingS()`; this
 derivation is ours, not XCSoar's (`BasicComputer` and
 `GroundSpeedComputer` differ: track only after 1 m, speed through
-`DeltaTime`). The track stays an `Angle`: converting it to degrees and back
+`DeltaTime`). Invalid fixes are skipped as in the Rust engine: XCSoar
+asserts on them. The track stays an `Angle`: converting it to degrees and back
 is lossy in XCSoar (`RAD_TO_DEG` has 12 significant digits) and would flip
 the sign of exact 180° turns.
 
@@ -168,6 +169,7 @@ const c = new GlideRatioComputer();
 API (timestamps in seconds, strictly increasing and > 0):
 
 - `reset()`, `setAverageTime(15|30|60|90|120|180)` (else 60), `setTakeoffSpeed(mps)`
+  (ignored unless finite and positive)
 - `setProfile('glider'|'hangglider'|'paraglider')` – takeoff speed / window / min step:
   glider 10 m/s, 60 s, 3 m; hangglider 5 m/s, 60 s, 2 m; paraglider 3 m/s, 30 s, 1 m
 - `computeFromFix(lat, lon, alt, t)` → `{gr, averageGr, circling, turning, turnRate, flying, onGround}`.
@@ -175,11 +177,14 @@ API (timestamps in seconds, strictly increasing and > 0):
   flying/circling are detected like XCSoar does (`FlyingComputer`, `CirclingComputer`).
   `turnRate` is in deg/s. A time warp (time going back by 3 minutes or more, or a gap
   above 4 hours) resets the flight like XCSoar's `GlideComputerAirData`, keeping the settings.
+  A fix with a value that is not finite, or outside the globe, is ignored: the current
+  outputs are returned and the state is left untouched.
 - `computeTrack(lat, lon, alt, timeSec, profile)` – whole track in one call: the four
   `Float64Array` inputs have one entry per fix (same units as `computeFromFix`), `profile` is
   as in `setProfile`. Returns a `GlideRatioTrack` with `gr`, `averageGr` (`Float64Array`),
   `circling` and `flying` (`Uint8Array`, 0/1), one entry per fix. Same results as calling
-  `computeFromFix` on a fresh computer fix by fix. Throws when the lengths differ.
+  `computeFromFix` on a fresh computer fix by fix: an invalid fix repeats the previous
+  entry. Throws when the lengths differ.
 
 XCSoar quirks are preserved: distance and altitude are truncated to integers in
 `averageGr`, `gr` is 999 when invalid, `averageGr` is 0 when there is no data.

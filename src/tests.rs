@@ -381,3 +381,64 @@ fn gap_above_four_hours_resets_the_flight() {
         "{first:?}"
     );
 }
+
+#[test]
+fn invalid_fixes_are_ignored() {
+    let bad_fixes = |lat: f64| {
+        [
+            fix(lat, 6.0, 1800.0, f64::NAN),
+            fix(lat, 6.0, 1800.0, f64::INFINITY),
+            fix(lat, 6.0, f64::NAN, 101.0),
+            fix(f64::NAN, 6.0, 1800.0, 101.0),
+            fix(lat, f64::NEG_INFINITY, 1800.0, 101.0),
+            fix(91.0, 6.0, 1800.0, 101.0),
+            fix(lat, 180.5, 1800.0, 101.0),
+        ]
+    };
+    for index in 0..bad_fixes(0.0).len() {
+        let mut e = Engine::new();
+        let (before, lat) = glide_from_fix(&mut e, 100, (1.0, 1.0), 46.0, (25.0, 2.0));
+        let bad_fix = bad_fixes(lat)[index];
+        assert_eq!(e.compute_from_fix(bad_fix), before, "{bad_fix:?}");
+
+        // Turning after the bad fix: circling is still detected.
+        let mut pos = GeoPoint::new(lat, 6.0);
+        let mut trk = 0.0_f64;
+        let mut result = Output::default();
+        for t in 101..=140 {
+            trk = (trk + 6.0) % 360.0;
+            advance(&mut pos, trk, 25.0);
+            result = e.compute_from_fix(fix(pos.lat, pos.lon, 1800.0, f64::from(t)));
+        }
+        assert!(
+            result.circling && result.turn_rate.is_finite(),
+            "{bad_fix:?}: {result:?}"
+        );
+        assert!(
+            result.flying && result.gr.is_finite(),
+            "{bad_fix:?}: {result:?}"
+        );
+    }
+}
+
+#[test]
+fn invalid_takeoff_speed_is_ignored() {
+    for mps in [f64::NAN, f64::INFINITY, -1.0, 0.0] {
+        let mut e = Engine::new();
+        e.set_profile(Profile::Paraglider);
+        e.set_takeoff_speed(mps);
+        let (result, _) = glide_from_fix(&mut e, 40, (1.0, 1.0), 46.0, (5.0, 0.5));
+        assert!(result.flying, "takeoff speed {mps} must keep 3 m/s");
+    }
+}
+
+#[test]
+fn compute_track_repeats_outputs_on_invalid_fix() {
+    let lat = [46.0, 46.001, 46.002, 46.003];
+    let lon = [6.0; 4];
+    let alt = [2000.0, 1990.0, f64::NAN, 1970.0];
+    let time = [1.0, 2.0, 3.0, 4.0];
+    let out = crate::track::compute_track(&lat, &lon, &alt, &time, Profile::Glider).unwrap();
+    assert_eq!(out.gr[2].to_bits(), out.gr[1].to_bits());
+    assert_eq!(out.average_gr[2].to_bits(), out.average_gr[1].to_bits());
+}

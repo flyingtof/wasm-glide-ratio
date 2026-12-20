@@ -19,7 +19,8 @@ pub struct TrackOutput {
 
 /// Feeds every fix of a track to a fresh [`Engine`] using `profile`.
 ///
-/// Same results as calling `Engine::compute_from_fix` fix by fix.
+/// Same results as calling `Engine::compute_from_fix` fix by fix: an
+/// invalid fix (see [`Fix::is_valid`]) repeats the previous outputs.
 ///
 /// # Errors
 ///
