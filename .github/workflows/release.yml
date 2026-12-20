@@ -4,6 +4,8 @@ name: Release
 # publishes a GitHub release with:
 #   glide-ratio-<version>.tgz   npm install <release asset URL>
 #   glide_ratio_bundle.js       classic <script>, .wasm inlined
+# The release notes are the version's section of CHANGELOG.md: without one,
+# the release fails.
 on:
   push:
     tags: ["v*"]
@@ -36,6 +38,12 @@ jobs:
             exit 1
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Extract the release notes from CHANGELOG.md
+        run: |
+          if ! ./changelog-section.sh "$VERSION" > changes.md; then
+            echo "::error::no CHANGELOG.md section for $VERSION: add one before tagging"
+            exit 1
+          fi
       - run: cargo test
       - run: ./pack.sh
       - name: Create the GitHub release
@@ -51,8 +59,10 @@ jobs:
           \`\`\`
 
           Or load \`glide_ratio_bundle.js\` with a \`<script>\` tag (works from \`file://\`).
+
           NOTES
+          cat changes.md >> notes.md
           gh release create "$GITHUB_REF_NAME" \
             "dist/glide-ratio-$VERSION.tgz" \
             dist/bundle/glide_ratio_bundle.js \
-            --title "$GITHUB_REF_NAME" --notes-file notes.md --generate-notes
+            --title "$GITHUB_REF_NAME" --notes-file notes.md

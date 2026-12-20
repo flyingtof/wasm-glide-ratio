@@ -8,6 +8,8 @@ cd "$(dirname "$0")"
 
 ./build.sh
 npm pkg set name=glide-ratio --prefix ./dist/web
+cp CHANGELOG.md dist/web/
+npm pkg set "files[]=CHANGELOG.md" --prefix ./dist/web
 version=$(npm pkg get version --prefix ./dist/web | tr -d '"')
 rm -f dist/glide-ratio-*.tgz
 npm pack --silent --pack-destination dist ./dist/web >/dev/null

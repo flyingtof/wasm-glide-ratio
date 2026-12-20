@@ -213,10 +213,15 @@ and overrides an earlier `setTakeoffSpeed()`.
 
 ## Releasing
 
-1. Set the new version in `Cargo.toml` (and commit it).
+1. Add the version's section at the top of [`CHANGELOG.md`](CHANGELOG.md),
+   headed `## [0.2.0] - YYYY-MM-DD`, written for people who install the
+   package, with its link reference at the bottom; set the same version in
+   `Cargo.toml`, and commit both.
 2. Push a matching tag: `git tag v0.2.0 && git push origin v0.2.0`.
 
-The `Release` workflow checks that the tag matches the version, runs the
+The `Release` workflow checks that the tag matches the version, takes the
+release notes from the version's `CHANGELOG.md` section (and fails if there is
+none, see `./changelog-section.sh 0.2.0`), runs the
 tests, builds the package with `./pack.sh` (which also installs it in a
 scratch project as a smoke test) and publishes a GitHub release with
 `glide-ratio-<version>.tgz` and `glide_ratio_bundle.js`.
