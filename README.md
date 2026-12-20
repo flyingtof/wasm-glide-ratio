@@ -44,11 +44,11 @@ node test.mjs       # smoke test of the built wasm, via computeFromFix and compu
 
 ### Golden master
 
-`golden/golden.txt` holds the outputs of XCSoar's C++ code for 28 scenarios
-(18 493 fixes): randomised flights for every profile and averaging window,
+`golden/golden.txt` holds the outputs of XCSoar's C++ code for 29 scenarios
+(22 593 fixes): randomised flights for every profile and averaging window,
 scripted edge cases (ground only, level flight, climb, thermals, takeoff and
 landing, speeds near the takeoff threshold, dateline, high latitude, 4 s
-fixes, repeated/backward timestamps and gaps, `reset()`), and two real flights
+fixes, repeated/backward timestamps and gaps, time warps, `reset()`), and two real flights
 from XCSoar's `test/data` (`0asljd01.igc`, `apf-bug554.igc`).
 `src/golden_tests.rs` replays it through `computeFromFix` and requires
 identical booleans and floats within 1e-6; on failure it reports, per
@@ -100,7 +100,8 @@ a C++20 compiler (clang or gcc), Node.js.
    the reason for the change.
 
 The wrapper chains the computers like XCSoar (`FlyingComputer`, then
-`CirclingComputer`, then `GlideRatioComputer`). Ground speed and track are
+`CirclingComputer`, then `GlideRatioComputer`) and resets them on a time
+warp like `GlideComputerAirData::FlightTimes()`. Ground speed and track are
 derived from consecutive fixes with the same rules as
 `Engine::compute_from_fix`, using XCSoar's `DistanceBearingS()`; this
 derivation is ours, not XCSoar's (`BasicComputer` and
@@ -172,7 +173,8 @@ API (timestamps in seconds, strictly increasing and > 0):
 - `computeFromFix(lat, lon, alt, t)` → `{gr, averageGr, circling, turning, turnRate, flying, onGround}`.
   Only a GPS fix is needed: ground speed and track are derived from the previous fix, and
   flying/circling are detected like XCSoar does (`FlyingComputer`, `CirclingComputer`).
-  `turnRate` is in deg/s.
+  `turnRate` is in deg/s. A time warp (time going back by 3 minutes or more, or a gap
+  above 4 hours) resets the flight like XCSoar's `GlideComputerAirData`, keeping the settings.
 - `computeTrack(lat, lon, alt, timeSec, profile)` – whole track in one call: the four
   `Float64Array` inputs have one entry per fix (same units as `computeFromFix`), `profile` is
   as in `setProfile`. Returns a `GlideRatioTrack` with `gr`, `averageGr` (`Float64Array`),
