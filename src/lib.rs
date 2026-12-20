@@ -13,23 +13,45 @@ pub mod track;
 
 use engine::{AverageWindow, Engine, Output, Profile};
 use geo::{Fix, GeoPoint};
-use js_sys::{Object, Reflect};
+use js_sys::Object;
 use wasm_bindgen::prelude::*;
 
-fn set(obj: &Object, key: &str, value: &JsValue) {
-    let _ = Reflect::set(obj, &JsValue::from_str(key), value);
+#[wasm_bindgen]
+extern "C" {
+    /// Plain JS object returned by `computeFromFix`. Its properties are set
+    /// one by one with fixed names, so no key string crosses the boundary.
+    #[wasm_bindgen(extends = Object, js_name = Object)]
+    type OutputObject;
+
+    #[wasm_bindgen(constructor, js_class = "Object")]
+    fn new() -> OutputObject;
+
+    #[wasm_bindgen(method, structural, setter = gr)]
+    fn set_gr(this: &OutputObject, value: f64);
+    #[wasm_bindgen(method, structural, setter = averageGr)]
+    fn set_average_gr(this: &OutputObject, value: f64);
+    #[wasm_bindgen(method, structural, setter = circling)]
+    fn set_circling(this: &OutputObject, value: bool);
+    #[wasm_bindgen(method, structural, setter = turning)]
+    fn set_turning(this: &OutputObject, value: bool);
+    #[wasm_bindgen(method, structural, setter = turnRate)]
+    fn set_turn_rate(this: &OutputObject, value: f64);
+    #[wasm_bindgen(method, structural, setter = flying)]
+    fn set_flying(this: &OutputObject, value: bool);
+    #[wasm_bindgen(method, structural, setter = onGround)]
+    fn set_on_ground(this: &OutputObject, value: bool);
 }
 
 fn output_to_js(out: Output) -> Object {
-    let obj = Object::new();
-    set(&obj, "gr", &out.gr.into());
-    set(&obj, "averageGr", &out.average_gr.into());
-    set(&obj, "circling", &out.circling.into());
-    set(&obj, "turning", &out.turning.into());
-    set(&obj, "turnRate", &out.turn_rate.into());
-    set(&obj, "flying", &out.flying.into());
-    set(&obj, "onGround", &out.on_ground.into());
-    obj
+    let obj = OutputObject::new();
+    obj.set_gr(out.gr);
+    obj.set_average_gr(out.average_gr);
+    obj.set_circling(out.circling);
+    obj.set_turning(out.turning);
+    obj.set_turn_rate(out.turn_rate);
+    obj.set_flying(out.flying);
+    obj.set_on_ground(out.on_ground);
+    obj.into()
 }
 
 /// Glide ratio computer (`XCSoar` `GlideRatioComputer`).
@@ -132,6 +154,10 @@ impl GlideRatioComputer {
 }
 
 /// Per-fix results of [`compute_track_js`], one entry per input fix.
+///
+/// Each getter returns a new typed array, copied out of wasm memory on every
+/// read: read it once (`const gr = track.gr`), not inside a loop
+/// (`track.gr[i]` copies the whole array for each `i`).
 #[wasm_bindgen(js_name = GlideRatioTrack)]
 pub struct GlideRatioTrack {
     out: track::TrackOutput,
@@ -176,7 +202,8 @@ impl GlideRatioTrack {
 /// * `profile` - "glider", "hangglider" or "paraglider" (see `setProfile`).
 ///
 /// Returns a `GlideRatioTrack` whose `gr`, `averageGr` (`Float64Array`),
-/// `circling` and `flying` (`Uint8Array`) have one entry per fix.
+/// `circling` and `flying` (`Uint8Array`) have one entry per fix. Each of
+/// them is a new copy on every read: read them once, outside loops.
 /// An invalid fix (not finite, or outside the globe) repeats the previous
 /// entry.
 ///
