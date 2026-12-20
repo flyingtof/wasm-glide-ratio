@@ -23,6 +23,7 @@
 #include "Geo/SimplifiedMath.hpp"
 #include "NMEA/Derived.hpp"
 #include "NMEA/MoreData.hpp"
+#include "time/DeltaTime.hpp"
 #include "time/Stamp.hpp"
 
 #include <charconv>
@@ -63,6 +64,9 @@ class Pipeline {
   double prev_time = 0;
   Angle derived_track = Angle::Zero();
 
+  /* time warp detection, as GlideComputerAirData::FlightTimes() */
+  DeltaTime flight_times_delta;
+
 public:
   Pipeline() {
     /* memset rather than MoreData::Reset() / DerivedInfo::Reset(): those
@@ -86,6 +90,7 @@ public:
     std::memset(&calculated, 0, sizeof(calculated));
     has_prev = false;
     derived_track = Angle::Zero();
+    flight_times_delta.Reset();
   }
 
   void SetAverageTime(unsigned seconds) {
@@ -118,6 +123,14 @@ public:
   void SetTakeoffSpeed(double mps) { takeoff_speed = mps; }
 
   Output ComputeFromFix(double lat, double lon, double alt, double t) {
+    /* time warp (3 minutes back, or a gap above 4 hours): reset the
+       flight like GlideComputerAirData::FlightTimes() */
+    const TimeStamp now{FloatDuration{t}};
+    if (flight_times_delta.Update(now, {}, std::chrono::minutes{3}).count() < 0) {
+      Reset();
+      flight_times_delta.Update(now, {}, std::chrono::minutes{3});
+    }
+
     const GeoPoint location(Angle::Degrees(lon), Angle::Degrees(lat));
     double speed = 0;
     if (has_prev) {
@@ -131,7 +144,7 @@ public:
           derived_track = bearing;
       }
     }
-    if (!has_prev || t > prev_time) {
+    if (!has_prev || t != prev_time) {
       has_prev = true;
       prev_location = location;
       prev_time = t;
