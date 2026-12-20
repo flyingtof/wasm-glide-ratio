@@ -12,6 +12,9 @@ on:
       - "pack.sh"
       - "make-bundle.mjs"
       - "test.mjs"
+      - "CHANGELOG.md"
+      - "changelog-section.sh"
+      - "test-changelog-section.sh"
       - "golden/**"
       - ".github/workflows/ci.yml"
   pull_request:
@@ -23,6 +26,9 @@ on:
       - "pack.sh"
       - "make-bundle.mjs"
       - "test.mjs"
+      - "CHANGELOG.md"
+      - "changelog-section.sh"
+      - "test-changelog-section.sh"
       - "golden/**"
       - ".github/workflows/ci.yml"
   workflow_dispatch:
@@ -71,3 +77,12 @@ jobs:
           node-version: lts/*
       - run: ./pack.sh
       - run: node test.mjs
+
+  changelog:
+    name: Release notes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./test-changelog-section.sh
+      # The version in Cargo.toml is always released with a CHANGELOG.md section.
+      - run: ./changelog-section.sh "$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
